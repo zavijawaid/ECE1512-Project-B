@@ -1,0 +1,8 @@
+{
+  "checkpoint": "/content/drive/MyDrive/Project_B_Starter_Code/ECE1512_Student_Project/dnn_compression_notebook/runs/solution_ablation_codebook_128_20261206_225058_950666/best.pt",
+  "mse": 0.0010118248173967004,
+  "psnr": 31.10498809814453,
+  "ssim": 0.9044263958930969,
+  "estimated_bpp": 1.6898961812257767,
+  "loss": 0.001180814435519278
+}
