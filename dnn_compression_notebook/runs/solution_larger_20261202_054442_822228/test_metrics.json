@@ -1,0 +1,8 @@
+{
+  "checkpoint": "/content/drive/MyDrive/Project_B_Starter_Code/ECE1512_Student_Project/dnn_compression_notebook/runs/solution_larger_20261202_054442_822228/best.pt",
+  "mse": 0.0009043322861543857,
+  "psnr": 31.658264875411987,
+  "ssim": 0.9118149057030678,
+  "estimated_bpp": 1.943287044763565,
+  "loss": 0.0010986609906307422
+}
