@@ -119,36 +119,90 @@ The best-performing checkpoint is selected based on validation PSNR rather than 
 
 ### 4.2 DNN-Based Image Compression
 
-Open:
+The following notebooks implement and evaluate the learned image compression model based on RDVQ:
 
-```text
-dnn_compression_notebook/DNN_Compression_Student.ipynb
-```
+| Notebook | Description |
+|---|---|
+| `DNN_Compression_Student_Baseline.ipynb` | Baseline learned compression model |
+| `DNN_Compression_Student_Ablation1.ipynb` | Codebook size ablation |
+| `DNN_Compression_Student_Ablation2.ipynb` | Rate multiplier ablation |
 
-This notebook implements a learned image compression model based on RDVQ. The model consists of a neural encoder, a learned vector quantization codebook, an entropy model, and a neural decoder. The encoder transforms input images into latent representations, which are quantized into discrete codebook indices and entropy-coded to generate a compressed bitstream.
+The model consists of a neural encoder, a learned vector quantization codebook, an entropy model, and a neural decoder. The encoder transforms input images into latent representations, which are quantized into discrete codebook indices and compressed to generate a bitstream.
+
+#### Running the Experiments
 
 To reproduce the learned compression experiments:
 
-1. Install the required dependencies.
-2. Configure the project and dataset directory paths.
-3. Initialize the learned image compression model.
-4. Configure the codebook size and rate multiplier.
-5. Train the model using the rate-distortion objective.
-6. Evaluate the trained model using hard codebook assignments.
-7. Encode and decode the compressed bitstreams.
-8. Compare the learned compression model against JPEG using the same test images.
-9. Conduct the ablation experiments and generate rate-distortion curves and reconstruction examples.
+1. Install the required dependencies using `requirements.txt`.
+2. Open the corresponding experiment notebook.
+3. Configure `PROJECT_DIR` to point to the `dnn_compression_notebook` directory containing the supporting Python files.
+4. Configure `DATA_ROOT` to point to the extracted ADPPatches dataset.
+5. Configure `OUTPUT_ROOT` to specify where the experimental results will be saved.
+6. Run the soft quantization and end-to-end pipeline correctness checks.
+7. Enable warm-start initialization using `USE_WARM_START = True`.
+8. Set `REUSE_CHECKPOINT = None` to train the model from scratch.
+9. Run the notebook sequentially to initialize the codebook and train the model for 40 epochs.
+10. Load the best checkpoint selected using the hard validation rate-distortion loss.
+11. Evaluate the model on the 256 held-out test images.
+12. Generate compressed bitstreams and verify successful decoding.
+13. Compare the learned compression model against JPEG compression.
 
-#### Experimental Configuration
+The following settings are used when training from scratch:
 
-The learned compression model is evaluated on 256 held-out RGB test images of size 64 × 64.
+```python
+USE_WARM_START = True
+REUSE_CHECKPOINT = None
+RUN_SWEEP = False
+RUN_DENSE_JPEG = False
+```
+The optional parameter sweep is disabled because the two ablation experiments are conducted in separate notebooks.
 
-Two controlled ablation experiments are conducted:
+#### Training Configuration
 
-- **Codebook size:** Investigates how the number of available codebook vectors affects reconstruction quality and compressed bitrate.
-- **Rate multiplier:** Investigates how the weighting of the rate term in the training objective affects the rate-distortion trade-off.
+| Parameter | Value |
+|---|---|
+| Training images | 1,024 |
+| Validation images | 128 |
+| Test images | 256 |
+| Input dimensions | 3 × 64 × 64 |
+| Batch size | 32 |
+| Feature width | 64 |
+| Latent dimensions | 16 × 32 × 32 |
+| Downsampling levels | 1 |
+| Latent vectors per image | 1,024 |
+| Warm-up epochs | 8 |
+| Training epochs | 40 |
+| Codebook initialization | K-means |
+| Initialization vectors | 32,768 |
+| Optimizer | Adam |
+| Learning rate | 2e-4 |
+| Distortion loss | Mean squared error (MSE) |
+| Gradient clipping norm | 1.0 |
+| Straight-through quantization | Enabled |
+| Random seed | 1512 |
+| Bitstream compression | zlib |
+| JPEG quality factors | 1, 10, 20, 30, 50, 70, 90 |
+| JPEG chroma sampling | 4:4:4 |
+| Checkpoint selection | Minimum hard validation rate-distortion loss |
 
-The baseline and ablation configurations are defined in the notebook.
+#### Ablation Configurations
+
+Two controlled ablation experiments are conducted to investigate the effects of codebook size and rate multiplier on compression performance.
+
+| Parameter | Baseline | Experiment 1 | Experiment 2 |
+|---|---:|---:|---:|
+| Codebook size | 256 | 128 | 256 |
+| Rate multiplier | 1e-4 | 1e-4 | 1e-3 |
+| Feature width | 64 | 64 | 64 |
+| Latent dimension | 16 | 16 | 16 |
+| Training epochs | 40 | 40 | 40 |
+| Batch size | 32 | 32 | 32 |
+| Random seed | 1512 | 1512 | 1512 |
+
+- **Experiment 1:** Investigates the effect of reducing the number of available codebook vectors on reconstruction quality and bitrate.
+- **Experiment 2:** Investigates the effect of increasing the weight of the rate term in the rate-distortion training objective.
+
+Each experiment is trained independently using the same training procedure. Only the parameter being investigated is changed.
 
 ## 5. Model Evaluation
 
@@ -210,16 +264,89 @@ The saved checkpoints allow the restoration model to be evaluated without retrai
 
 ### 6.2 Learned Image Compression Results
 
-The learned image compression results include:
+The learned image compression results are stored in:
 
-- Quantitative comparisons against JPEG compression.
-- PSNR, SSIM, and bitrate measurements.
-- Codebook size ablation results.
-- Rate multiplier ablation results.
-- Rate-distortion curves.
-- Qualitative reconstruction examples.
+```text
+dnn_compression_notebook/runs/
+```
 
-These results are used to evaluate the performance of the learned compression model and investigate the effects of different model configurations.
+Each experiment generates a separate run directory containing its trained model checkpoints, training history, evaluation metrics, compressed bitstreams, and reconstruction figures.
+
+#### Saved Experiment Files
+
+Each experiment directory contains the following files:
+
+```text
+<experiment_folder>/
+├── best.pt
+├── last.pt
+├── history.csv
+├── warmup.json
+├── data_protocol.json
+├── test_metrics.json
+├── learning_curves.png
+├── validation_ssim.png
+├── reconstructions.png
+└── jpeg_comparison/
+    ├── summary.json
+    ├── per_image.csv
+    ├── rate_distortion.png
+    ├── rate_ssim.png
+    ├── decoded_image.png
+    ├── decoded_image_comparison.png
+    ├── image_0.ecvq
+    ├── image_0_original.png
+    ├── image_0_decoded.png
+    ├── image_0_jpeg_q30.jpg
+    └── Additional compressed and reconstructed images
+```
+
+The purpose of each saved file is described below:
+
+| File | Description |
+|---|---|
+| `best.pt` | Best model checkpoint selected using validation rate-distortion loss |
+| `last.pt` | Model checkpoint from the final training epoch |
+| `history.csv` | Training loss and validation metrics for each epoch |
+| `warmup.json` | Warm-up training results and codebook initialization settings |
+| `data_protocol.json` | Dataset configuration and image paths used in the experiment |
+| `test_metrics.json` | PSNR, SSIM, MSE, estimated bitrate, and loss on the test set |
+| `learning_curves.png` | Training and validation performance curves |
+| `validation_ssim.png` | Validation SSIM throughout training |
+| `reconstructions.png` | Original images and hard-quantized reconstructions |
+| `summary.json` | Average JPEG and DNN evaluation metrics |
+| `per_image.csv` | Individual test image evaluation metrics |
+| `rate_distortion.png` | PSNR versus actual bitrate |
+| `rate_ssim.png` | SSIM versus actual bitrate |
+| `decoded_image_comparison.png` | Decoded image comparison and reconstruction error maps |
+| `*.ecvq` | Compressed DNN bitstreams |
+
+Four reconstruction examples are saved for each experiment, including the original images, decoded DNN images, and JPEG images at the evaluated quality factors.
+
+#### Ablation Study Results
+
+The following table summarizes the performance of the three learned compression configurations on the held-out test set.
+
+| Metric | Baseline | Experiment 1 | Experiment 2 |
+|---|---:|---:|---:|
+| Codebook size | 256 | 128 | 256 |
+| Rate multiplier | 1e-4 | 1e-4 | 1e-3 |
+| Actual BPP | 1.2718 | 1.4710 | 1.2053 |
+| Estimated BPP | 1.9433 | 1.6899 | 1.9182 |
+| PSNR (dB) | 31.66 | 31.10 | 31.55 |
+| SSIM | 0.9118 | 0.9044 | 0.9108 |
+| Codewords utilized | 230/256 | 112/128 | 218/256 |
+
+#### Combined Comparison Figures
+
+The combined comparison figures used in the project report
+are generated using `Ablation_Comparison.ipynb`.
+
+| Figure | Description |
+|---|---|
+| `compression_rd_psnr.png` | PSNR versus bitrate for JPEG and all three DNN configurations |
+| `compression_rd_ssim.png` | SSIM versus bitrate for JPEG and all three DNN configurations |
+| `compression_qualitative.png` | Side-by-side comparison of original, JPEG, baseline, and ablation reconstructions |
 
 ## 7. Code Reproducibility Checklist
 
@@ -236,7 +363,7 @@ This repository and the project report are separate artifacts. Following the Mac
 - [x] **Model selection:** The restoration checkpoint is selected based on validation PSNR.
 - [x] **Codebook settings:** Codebook configurations and rate multipliers are specified in the learned compression notebook.
 - [x] **Rate accounting:** Bitrate is calculated using the compressed bitstreams during evaluation.
-- [ ] **Index-decoding checks:** Confirm that the bitstream encoding and decoding correctness checks are included.
+- [x] **Index-decoding checks:** Confirm that the bitstream encoding and decoding correctness checks are included.
 - [x] **Experimental results:** Quantitative evaluation results, performance plots, and qualitative reconstruction examples are provided.
 
 ## 8. Notes
