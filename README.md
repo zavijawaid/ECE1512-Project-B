@@ -125,9 +125,7 @@ Open:
 dnn_compression_notebook/DNN_Compression_Student.ipynb
 ```
 
-This notebook implements a learned image compression model based on RDVQ.
-
-The model consists of a neural encoder, a learned vector quantization codebook, an entropy model, and a neural decoder. The encoder transforms input images into latent representations, which are quantized into discrete codebook indices and entropy-coded to generate a compressed bitstream.
+This notebook implements a learned image compression model based on RDVQ. The model consists of a neural encoder, a learned vector quantization codebook, an entropy model, and a neural decoder. The encoder transforms input images into latent representations, which are quantized into discrete codebook indices and entropy-coded to generate a compressed bitstream.
 
 To reproduce the learned compression experiments:
 
